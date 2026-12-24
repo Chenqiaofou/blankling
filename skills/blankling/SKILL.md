@@ -4,7 +4,7 @@ description: Fill the empty screens of an app. "No data", "No results", "Loading
 license: MIT
 compatibility: Python 3.9 or newer, standard library only. Chrome, Chromium or Edge for looking at the result.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 ---
 
 # blankling
@@ -30,7 +30,7 @@ Leave out:
 
 What is "not there at all" is worth adding when people will really see it: a list that starts empty, a wrong address, a request that can fail. Add as little code as that needs.
 
-Look out for screens that say the wrong thing: a request fails and the screen says "nothing found", or a filter hides everything and it says "you have none yet". Give each its own scene and its own words.
+Look out for screens that say the wrong thing: a request fails and the screen says "nothing found", or a filter hides everything and it says "you have none yet". The other way round too: nobody has typed anything, there is simply nothing yet, and it says "no match". Give each its own scene and its own words.
 
 ## 2. Draw
 
