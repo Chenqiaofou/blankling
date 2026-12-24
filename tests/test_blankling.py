@@ -51,7 +51,7 @@ class Folder(unittest.TestCase):
     def run_tool(self, *args, code=0):
         done = subprocess.run([sys.executable, str(TOOL), *args], cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=110, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
         out = done.stdout.decode('utf-8') + done.stderr.decode('utf-8')
-        self.assertEqual(done.returncode, code, out)
+        if code is not None: self.assertEqual(done.returncode, code, out)
         return out
 
     def scan(self):
@@ -163,10 +163,49 @@ class Facts(Folder):
         self.assertTrue(s['ts'] and s['kebab'] and not s['semi'] and not s['default'])
         self.assertEqual(forms.file_name('notfound', 'react', s), 'not-found-scene.tsx')
 
+    def guess(self, name, said='', title='', readme='', files=('App',)):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d, name); (root / 'src').mkdir(parents=True)
+            (root / 'package.json').write_text(json.dumps(dict(name=name, description=said, dependencies=dict(react='19'))), encoding='utf-8')
+            if title: (root / 'index.html').write_text(f'<title>{title}</title>', encoding='utf-8')
+            if readme: (root / 'README.md').write_text(readme, encoding='utf-8')
+            for f in files: (root / 'src' / f'{f}.jsx').write_text('export default () => null', encoding='utf-8')
+            f = project.facts(root)
+            self.assertEqual(f['look']['prop'], (f['props'] or ['box'])[0])
+            return f['look']['prop']
+
     def test_the_prop_fits(self):
-        for said, prop in (('A recipe manager', 'pan'), ('habit tracker', 'plant'), ('todo list', 'checklist'), ('expense tracker', 'coin'), ('chat for teams', 'bubble')):
-            self.file('package.json', json.dumps(dict(name='x', description=said, dependencies=dict(vue='3'))))
-            self.assertEqual(project.facts(self.root)['props'][0], prop, said)
+        for name, said, prop in (('a', 'A recipe manager', 'pan'), ('a', 'habit tracker', 'plant'), ('a', 'todo list', 'checklist'), ('a', 'A simple to-do list', 'checklist'), ('a', 'expense tracker', 'coin'), ('a', 'chat for teams', 'bubble'),
+                                 ('trailbook', 'Save the hikes you love', 'suitcase'), ('grocery-list', '', 'bag'), ('weatherapp', '', 'cloud'), ('todolist', '', 'checklist'), ('petshop', '', 'bowl'), ('campus', 'Pick your courses', 'book'), ('player', 'A video player', 'film'),
+                                 ('salon', 'Booking for hair salons', 'calendar'), ('stay', 'Hotel booking', 'suitcase'), ('a', 'Issue tracker for developers', 'checklist'), ('a', 'Project management for teams', 'checklist')):
+            self.assertEqual(self.guess(name, said), prop, (name, said))
+        for title, prop in (('徒步记录', 'suitcase'), ('我的菜谱', 'pan'), ('宠物领养', 'bowl'), ('天气预报', 'cloud'), ('待办清单', 'checklist')): self.assertEqual(self.guess('a', title=title), prop, title)
+
+    def test_not_sure_is_a_box(self):
+        """The names and texts that come with a new project say nothing, and neither does one file."""
+        start = 'This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).\n\nIn the project directory, you can run the app in the development mode.\n\nYou can learn more in the [documentation](https://example.com/docs). Take a look at the following resources.\n'
+        for name in ('vite-project', 'vue-project', 'my-project', 'my-app', 'frontend'): self.assertEqual(self.guess(name, title='Vite + React', readme=start), 'box', name)
+        for files in (['ImageUpload'], ['Favorites', 'Login'], ['OrderForm', 'Users']): self.assertEqual(self.guess('acme', files=files), 'box', files)
+        self.assertEqual(self.guess('sleepy', 'Helps people sleep better'), 'box')
+        self.react('export default () => null'); self.file('package.json', '{"name":"my-app","dependencies":{"react":"19"}}')
+        self.assertIn('not sure, so box', self.run_tool('scan'))
+
+    def test_no_app_in_this_folder(self):
+        """The wrong folder: say so, and do not suggest to draw something there."""
+        for name, text in ((None, ''), ('notes.txt', 'hello'), ('tool.py', 'print(1)')):
+            if name: self.file(name, text)
+            out = self.run_tool('scan', code=2)
+            self.assertIn('There is no app in', out); self.assertIn('--project', out); self.assertNotIn(' draw ', out)
+        self.file('index.html', '<ul id="list"></ul>'); self.assertNotIn('There is no app', self.run_tool('scan'))
+        (self.root / 'index.html').unlink(); self.file('package.json', '{"dependencies":{"lit":"3"}}'); self.assertNotIn('There is no app', self.run_tool('scan'))
+
+    def test_a_word_for_a_prop(self):
+        self.react('export default () => null')
+        self.assertIn('For "dog" there is bowl', self.run_tool('draw', 'empty', '--prop', 'dog', code=2))
+
+    def test_many_files_do_not_outvote_the_name(self):
+        self.assertEqual(self.guess('bookmarks', files=['VerifyEmail', 'EmailForm', 'EmailCard', 'EmailList', 'MailIcon']), 'folder')
+        self.assertEqual(self.guess('acme', files=['ProductList', 'ProductForm', 'Cart', 'Login']), 'bag')
 
     def test_app_in_a_subfolder(self):
         self.file('package.json', '{"name":"all"}'); self.file('web/package.json', '{"dependencies":{"svelte":"^4.2.0"}}'); self.file('web/src/App.svelte', '<p>x</p>')
@@ -315,13 +354,111 @@ async function load() {
             self.assertEqual(self.scan()[1], [('error', 'src/Hikes.vue')])
 
     def test_words_of_a_failure_are_read(self):
-        """The scan must not say "no words on it" when there are some."""
+        """The scan shows the words when there are some."""
         for words in ('Your hikes did not load.', "The list didn't load", 'Failed to load hikes'):
             self.react(f'export default () => {{\n  if (error) return <div><p>{words}</p><button onClick={{load}}>Try again</button></div>\n  return <main />\n}}')
             self.assertEqual(self.scan()[0], [('error', 'src/App.jsx', 2)])
             out = self.run_tool('scan')
             self.assertIn(f'"{words}"', out)
-            self.assertNotIn('no words on it', out)
+            self.assertNotIn('open it to see the words', out)
+
+    DOGS = """import Spinner from './components/Spinner'
+export default function Dogs() {
+  const { dogs, loading } = useDogs()
+  const [search, setSearch] = useState('')
+  if (loading) return <Spinner />
+%s
+  const visible = dogs.filter(d => d.name.includes(search))
+  return visible.length ? <ul>{visible.map(d => <li key={d.id}>{d.name}</li>)}</ul> : <p>No match</p>
+}"""
+
+    def test_nothing_at_all_is_not_no_match(self):
+        """Nobody has typed anything, and the screen says "no match"."""
+        self.file('src/components/Spinner.jsx', 'export default function Spinner() { return <div className="spinner" /> }')
+        self.react(self.DOGS % ''); self.assertEqual(self.scan()[1], [('empty', 'src/App.jsx')])
+        for looked in ('  if (!dogs.length) return <p>No dogs yet</p>', '  if (dogs.length === 0) return <EmptyScene />'):
+            self.react(self.DOGS % looked); self.assertEqual(self.scan()[1], [], looked)
+        self.react((self.DOGS % '').replace('Dogs() {', 'Dogs({ dogs, loading }) {').replace('  const { dogs, loading } = useDogs()\n', '')); self.assertEqual(self.scan()[1], [])
+        self.file('package.json', '{"dependencies":{"vue":"3"}}'); (self.root / 'src/App.jsx').unlink()
+        page = """<script setup>
+const dogs = ref([]), search = ref('')
+const visible = computed(() => dogs.value.filter(d => d.name.includes(search.value)))
+</script>
+<template>
+%s  <ul v-if="visible.length"><li v-for="d in visible" :key="d.id">{{ d.name }}</li></ul>
+  <p v-else>No match</p>
+</template>"""
+        self.file('src/Dogs.vue', page % ''); self.assertEqual(self.scan()[1], [('empty', 'src/Dogs.vue')])
+        self.file('src/Dogs.vue', page % '  <p v-if="!dogs.length">No dogs yet</p>\n'); self.assertEqual(self.scan()[1], [])
+
+    def test_a_thing_that_does_not_exist(self):
+        """/dogs/99, and the page stays white."""
+        page = "export default function Dog() {\n  const { id } = useParams()\n  const dog = find(id)\n  if (!dog) return %s\n  return <h1>{dog.name}</h1>\n}"
+        self.react(page % 'null'); self.assertEqual(self.scan()[1], [('notfound', 'src/App.jsx')])
+        self.react(page % '<p>This dog is not here</p>'); self.assertEqual(self.scan()[1], [])
+        self.react((page % 'null').replace('useParams()', 'props')); self.assertEqual(self.scan()[1], [])
+
+    def test_an_error_that_nobody_listens_to(self):
+        self.file('src/hooks/useDogs.js', 'export function useDogs() {\n  const [error, setError] = useState(null)\n  useEffect(() => { fetch("/dogs").then(setDogs).catch(setError) }, [])\n  return { dogs, loading, error, reload }\n}')
+        page = 'export default function Dog() {\n  const { %s } = useDogs()\n  if (loading) return <p>Loading</p>\n%s  return <h1>{dogs[0].name}</h1>\n}'
+        self.react(page % ('dogs, loading', '')); self.assertEqual(self.scan()[1], [('error', 'src/App.jsx')])
+        self.react(page % ('dogs, loading, error', '  if (error) return <p>It broke</p>\n')); self.assertEqual(self.scan()[1], [])
+        self.react('export default function Count() {\n  const { dogs } = useDogs()\n  return <b>{dogs.length}</b>\n}'); self.assertEqual(self.scan()[1], [])
+
+    def test_all_read_is_done(self):
+        for words in ('You have read all your messages.', "You've seen every photo", 'All messages are read'):
+            self.react(f'export default () => <div>{{!unread.length && <p>{words}</p>}}</div>')
+            self.assertEqual([p[0] for p in self.scan()[0]], ['done'], words)
+
+    TWO = '{hikes.length === 0 ? %s : found.length === 0 ? %s : <ul>{found.map(h => <li key={h.id}>{h.name}</li>)}</ul>}'
+
+    def kinds(self, body):
+        self.react(f'export default function Hikes() {{\n  return <main>\n    {body}\n  </main>\n}}')
+        return [(p[0], p[2]) for p in self.scan()[0]]
+
+    def test_two_screens_on_one_line(self):
+        """`a ? <p>No data</p> : b ? <p>No results</p> : <ul>`: every kind once, the same as on lines of their own."""
+        both = [('empty', 3), ('search', 3)]
+        for one, two in (('<p>No data</p>', '<p>No results</p>'), ('<Blank />', '<NoMatch />'), ('<p>Get going</p>', '<p>No results</p>')): self.assertEqual(sorted(self.kinds(self.TWO % (one, two))), both, one)
+        self.assertEqual(sorted(self.kinds("<p>{hikes.length === 0 ? 'No data' : 'No results'}</p>")), both)
+        self.assertEqual(sorted(self.kinds('{!hikes.length && <p>No hikes yet</p>}{hikes.length > 0 && !found.length && <p>No results</p>}')), both)
+        self.assertEqual(sorted(k for k, _ in self.kinds('{error ? <p>Something went wrong</p> : loading ? <p>Loading...</p> : ' + (self.TWO % ('<p>No data</p>', '<p>No results</p>'))[1:])), ['empty', 'error', 'loading', 'search'])
+        self.assertEqual([k for k, _ in self.kinds((self.TWO % ('<p>No data</p>', '<p>No results</p>')).replace('? <p>', '? (\n<p>').replace('</p> :', '</p>\n) :'))], ['empty', 'search'])
+        self.file('package.json', '{"dependencies":{"vue":"3"}}'); (self.root / 'src/App.jsx').unlink()
+        self.file('src/Hikes.vue', '<template>\n  <p v-if="!hikes.length">No data</p><p v-else-if="!found.length">No results</p><ul v-else />\n</template>')
+        self.assertEqual(sorted(p[0] for p in self.scan()[0]), ['empty', 'search'])
+
+    def test_one_screen_on_one_line_stays_one(self):
+        """The same kind twice, or a title and the line under it."""
+        self.assertEqual(self.kinds('{hikes.length === 0 ? <p>No hikes yet</p> : trails.length === 0 ? <p>No trails yet</p> : <ul />}'), [('empty', 3)])
+        self.assertEqual(self.kinds('{found.length === 0 && <div><h3>No results</h3><p>There is nothing here yet. Need help?</p></div>}'), [('search', 3)])
+        self.assertEqual(self.kinds('{error && <div><h3>Something went wrong</h3><p>Check your connection and try again.</p></div>}'), [('error', 3)])
+        self.assertEqual(self.kinds('{found.length === 0 ? <p>No hikes yet</p> : <ul />}'), [('empty', 3)])
+
+    def test_a_scene_counts_only_for_its_own_screen(self):
+        """"No data" has a scene now. The bare "No results" next to it has not."""
+        scene_, bare = '<div><EmptyScene /><p>No data</p></div>', '<p>No results</p>'
+        done = lambda: {p['kind']: p['done'] for p in self.scan()[2]}
+        for body in (self.TWO % (scene_, bare), (self.TWO % (scene_, bare)).replace('? <', '? (\n<').replace('> :', '>\n) :')):
+            self.kinds(body); self.assertEqual(done(), dict(empty=True, search=False), body)
+        self.kinds(self.TWO % ('<p>No data</p>', '<div><SearchScene /><p>No results</p></div>')); self.assertEqual(done(), dict(empty=False, search=True))
+        self.kinds(self.TWO % (scene_, '<div><SearchScene /><p>No results</p></div>')); self.assertEqual(done(), dict(empty=True, search=True))
+        self.kinds(self.TWO % (scene_, bare)); self.run_tool('draw', 'empty')
+        self.assertRegex(self.run_tool('check', code=None), r'No scene yet \(1\): src/App\.jsx:3 \(search\)')
+
+    def test_a_spinner_that_nobody_uses(self):
+        self.file('src/components/Spinner.jsx', 'export default function Spinner() { return <div className="spinner" /> }')
+        self.react("import Spinner from './components/Spinner'\nexport default () => ready ? <main /> : <Spinner />")
+        self.assertEqual([p['note'] for p in self.scan()[2] if 'Spinner' in p['file']], [''])
+        self.react('export default () => <main />')
+        self.assertEqual([p['note'] for p in self.scan()[2] if 'Spinner' in p['file']], [places.UNUSED])
+        self.run_tool('draw', 'empty'); self.react("import EmptyScene from './components/blankling/EmptyScene'\nexport default () => items.length === 0 ? <div><EmptyScene /><p>No items yet</p><a href='/new'>Add one</a></div> : <main />")
+        out = self.run_tool('check', code=None)      # not every machine has a browser
+        self.assertIn('Not used by any other file: src/components/Spinner.jsx', out); self.assertNotIn('No scene yet', out)
+
+    def test_check_your_connection_belongs_to_the_error(self):
+        self.react("export default () => {\n  if (error) return (\n    <div>\n      <h2>We could not load the dogs</h2>\n      <p>Check your connection and try again.</p>\n    </div>\n  )\n  return <main />\n}")
+        self.assertEqual([p[0] for p in self.scan()[0]], ['error'])
 
     def test_a_button_later_on_the_line(self):
         """The condition stands before the button, not inside it."""
