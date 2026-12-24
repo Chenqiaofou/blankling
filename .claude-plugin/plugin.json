@@ -2,9 +2,9 @@
   "name": "blankling",
   "version": "0.1.1",
   "description": "Fills the empty screens of your app: small animated scenes with one little character, in your colours, wired into your code.",
-  "author": { "name": "chen256843-arch", "url": "https://github.com/chen256843-arch" },
-  "homepage": "https://github.com/chen256843-arch/blankling",
-  "repository": "https://github.com/chen256843-arch/blankling",
+  "author": { "name": "Chenqiaofou", "url": "https://github.com/Chenqiaofou" },
+  "homepage": "https://github.com/Chenqiaofou/blankling",
+  "repository": "https://github.com/Chenqiaofou/blankling",
   "license": "MIT",
   "keywords": ["empty-state", "404", "loading", "error-page", "svg", "animation", "mascot"]
 }
