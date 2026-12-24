@@ -6,7 +6,7 @@ import colour
 import scene
 
 VERSION = '0.1.1'
-HOME = 'https://github.com/chen256843-arch/blankling'
+HOME = 'https://github.com/Chenqiaofou/blankling'
 MARK = 'Drawn by blankling'
 TITLES = dict(empty='Empty', search='Search', loading='Loading', error='Error', offline='Offline', notfound='NotFound', done='Done')
 ABOUT = dict(empty='nothing here yet: it looks into the empty {prop}, and waves',
