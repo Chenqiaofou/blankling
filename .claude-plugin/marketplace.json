@@ -1,0 +1,12 @@
+{
+  "name": "blankling",
+  "description": "Fills the empty screens of your app.",
+  "owner": { "name": "chen256843-arch" },
+  "plugins": [
+    {
+      "name": "blankling",
+      "source": "./",
+      "description": "Say one sentence, and every empty screen gets a small animated scene."
+    }
+  ]
+}
