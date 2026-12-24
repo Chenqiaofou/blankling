@@ -1,0 +1,49 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.x"]
+        include:
+          - { os: windows-latest, python: "3.9" }
+          - { os: ubuntu-24.04, python: "3.9" }  # newer ones have no Python 3.9
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover tests
+      - name: The commands from SKILL.md, in PowerShell
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: powershell
+        run: |
+          python "skills/blankling/scripts/blankling.py" scan --project tests/app
+          if ($LASTEXITCODE) { exit 1 }
+          python "skills/blankling/scripts/blankling.py" draw empty search error --prop pan --project tests/app
+          if ($LASTEXITCODE) { exit 1 }
+          python "skills/blankling/scripts/blankling.py" check --project tests/app
+          if ($LASTEXITCODE) { exit 1 }
+      - name: The commands from SKILL.md, in cmd
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: cmd
+        run: |
+          python "skills/blankling/scripts/blankling.py" scan --project tests/app || exit /b 1
+          python "skills/blankling/scripts/blankling.py" draw empty search error --prop pan --project tests/app || exit /b 1
+          python "skills/blankling/scripts/blankling.py" check --project tests/app || exit /b 1
+  compile:
+    # the components, in the real compilers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: python3 tests/compile.py
