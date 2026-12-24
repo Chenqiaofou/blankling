@@ -9,7 +9,7 @@
 **1.** 在你的应用文件夹里运行这一行，在列表里选你用的 AI：
 
 ```bash
-npx skills add chen256843-arch/blankling
+npx skills add Chenqiaofou/blankling
 ```
 
 **2.** 在同一个文件夹里打开你的 AI，对它说：
@@ -25,13 +25,13 @@ npx skills add chen256843-arch/blankling
 **Claude Code 插件**
 
 ```
-/plugin marketplace add chen256843-arch/blankling
+/plugin marketplace add Chenqiaofou/blankling
 /plugin install blankling@blankling
 ```
 
 **没有 Node，或者你的 AI 不支持技能？** 直接对它说：
 
-> 下载 https://github.com/chen256843-arch/blankling ，把里面的 `skills/blankling` 文件夹复制到这里的 `.agents/skills/blankling`，然后照着里面的 `SKILL.md` 把空白页面填上。
+> 下载 https://github.com/Chenqiaofou/blankling ，把里面的 `skills/blankling` 文件夹复制到这里的 `.agents/skills/blankling`，然后照着里面的 `SKILL.md` 把空白页面填上。
 
 **想在所有项目里都能用**：在第一行命令后面加 `-g`。
 
@@ -143,4 +143,4 @@ python3 .claude/skills/blankling/scripts/blankling.py draw empty error --prop cu
 
 同一个项目里的场景会一起换，小家伙到哪里都长一个样。
 
-MIT 许可证。最上面的短片是用 [followshot](https://github.com/chen256843-arch/followshot) 做的。
+MIT 许可证。最上面的短片是用 [followshot](https://github.com/Chenqiaofou/followshot) 做的。

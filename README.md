@@ -9,7 +9,7 @@ Say one sentence to your coding agent. It finds the empty screens in your React,
 **1.** In the folder of your app, run this and pick your agent in the list:
 
 ```bash
-npx skills add chen256843-arch/blankling
+npx skills add Chenqiaofou/blankling
 ```
 
 **2.** Open your agent in the same folder and say:
@@ -25,13 +25,13 @@ You need Python 3.9 or newer, and nothing else. With Chrome, Chromium or Edge on
 **Claude Code plugin**
 
 ```
-/plugin marketplace add chen256843-arch/blankling
+/plugin marketplace add Chenqiaofou/blankling
 /plugin install blankling@blankling
 ```
 
 **No Node, or an agent without skills?** Say this instead:
 
-> Download https://github.com/chen256843-arch/blankling and copy its folder `skills/blankling` to `.agents/skills/blankling` here. Then follow the `SKILL.md` in it and fill my empty screens.
+> Download https://github.com/Chenqiaofou/blankling and copy its folder `skills/blankling` to `.agents/skills/blankling` here. Then follow the `SKILL.md` in it and fill my empty screens.
 
 **For all your projects**: add `-g` to the first line.
 
@@ -143,4 +143,4 @@ python3 .claude/skills/blankling/scripts/blankling.py draw empty error --prop cu
 
 All scenes in a project follow, so the character stays the same everywhere.
 
-MIT. The film at the top was made with [followshot](https://github.com/chen256843-arch/followshot).
+MIT. The film at the top was made with [followshot](https://github.com/Chenqiaofou/followshot).
