@@ -4,7 +4,38 @@
 
 对你的 AI 编程工具说一句话。它会找出 React、Vue、Svelte 或普通网页应用里的空白页面，给每一处画一个小场景，再配上一句人话和一个真能点的按钮。
 
+## 开始用
+
+**1.** 在你的应用文件夹里运行这一行，在列表里选你用的 AI：
+
+```bash
+npx skills add chen256843-arch/blankling
+```
+
+**2.** 在同一个文件夹里打开你的 AI，对它说：
+
 > 把空白页面填上。
+
+做完它会告诉你：哪些页面有了小场景，哪些没动。如果它说不知道这个技能，关掉重开一次。
+
+只需要 Python 3.9 或更新的版本。电脑上有 Chrome、Chromium 或 Edge 的话，AI 还能自己看一眼效果。
+
+<details><summary>别的安装方法</summary>
+
+**Claude Code 插件**
+
+```
+/plugin marketplace add chen256843-arch/blankling
+/plugin install blankling@blankling
+```
+
+**没有 Node，或者你的 AI 不支持技能？** 直接对它说：
+
+> 下载 https://github.com/chen256843-arch/blankling ，把里面的 `skills/blankling` 文件夹复制到这里的 `.agents/skills/blankling`，然后照着里面的 `SKILL.md` 把空白页面填上。
+
+**想在所有项目里都能用**：在第一行命令后面加 `-g`。
+
+</details>
 
 ## 七种页面
 
@@ -58,31 +89,6 @@ blankling 只做一件小事，但从头做到尾：读整个项目，找出空�
 
 这里不是让 AI 现画。场景都是画好的模板，脚本只负责填颜色、体型和道具，所以用哪个 AI 出来的都一样。想要自己独有的画风，可以用上面别的项目。
 
-## 安装
-
-```bash
-npx skills add chen256843-arch/blankling
-```
-
-只需要 Python 3.9 或更新的版本。电脑上有 Chrome、Chromium 或 Edge 的话，AI 还能自己看一眼效果。
-
-<details><summary>别的安装方法</summary>
-
-**Claude Code 插件**
-
-```
-/plugin marketplace add chen256843-arch/blankling
-/plugin install blankling@blankling
-```
-
-**没有 Node，或者你的 AI 不支持技能？** 直接对它说：
-
-> 下载 https://github.com/chen256843-arch/blankling ，把里面的 `skills/blankling` 文件夹复制到这里的 `.agents/skills/blankling`，然后照着里面的 `SKILL.md` 把空白页面填上。
-
-**想在所有项目里都能用**：在第一行命令后面加 `-g`。
-
-</details>
-
 ## 你的项目里会多出什么
 
 - **每种页面一个小文件**，3 到 6 KB，写法跟着你的项目：`.tsx`、`.jsx`、`.vue`、`.svelte`，或者普通的 `.svg`。不装任何依赖。
@@ -113,9 +119,11 @@ AI 改完代码后，脚本会再看一遍，说清楚哪里不对、怎么改�
 | Vue 习惯打卡 | 2 处 | 代码编译通过，没有启动应用 |
 | 普通网页的记账页 | 5 处 | 在 Chrome 里打开过，新按钮全部点过 |
 
-上面的 React 和 Vue 应用到现在也没有启动过。为了看组件真的跑起来，另外自己写了两个很小的应用（React、Vue 各一个，用 Vite 打包），由脚本在 Chrome 里打开、点了一遍：加载、出错、空白、没搜到四个场景都会动，按钮都有反应，打开「减少动态效果」后全部静止。
+上面的 React 和 Vue 应用到现在也没有启动过。为了看组件真的跑起来，另外自己写了三个很小的应用（React、Vue、Svelte 5 各一个，用 Vite 打包），由脚本在 Chrome 里打开、点了一遍：加载、出错、空白、没搜到四个场景都会动，按钮都有反应，打开「减少动态效果」后全部静止。
 
-那几个 AI 做错的地方，都已经改进脚本。生成的组件也过了 React、Vue、Svelte 4、Svelte 5 的真实编译器。**还没试过的**：完整的 Svelte 应用、Next.js、Nuxt，以及 Claude 以外的 AI。
+0.1.1 又请了两个没见过这个项目的 AI（Claude Haiku），各自对同一个自己写的领养狗狗小应用（React）说同一句话。两次都一口气做完，分别是 8 处和 9 处，再由脚本在 Chrome 里点了按钮。第一个漏了一处：一只狗都没有的时候，页面却说“没有这个品种的狗”。现在扫描会指出来，第二个就做对了。
+
+那几个 AI 做错的地方，都已经改进脚本。生成的组件也过了 React、Vue、Svelte 4、Svelte 5 的真实编译器。**还没试过的**：在浏览器里跑 Svelte 4 和 SvelteKit、Next.js、Nuxt，以及 Claude 以外的 AI。
 
 ## 它做不到的
 
@@ -125,10 +133,12 @@ AI 改完代码后，脚本会再看一遍，说清楚哪里不对、怎么改�
 
 ## 想改一改
 
-对 AI 说一句，或者自己运行：
+对 AI 说一句就行：“给它换个杯子”，或者“改成紫色”。
+
+也可以自己在应用文件夹里运行。装的时候选了 Claude Code，技能就在 `.claude/skills` 里；其他 AI 大多在 `.agents/skills` 里。Windows 上写 `python`。
 
 ```bash
-python3 .agents/skills/blankling/scripts/blankling.py draw empty error --prop cup --colour "#8B5CF6"
+python3 .claude/skills/blankling/scripts/blankling.py draw empty error --prop cup --colour "#8B5CF6"
 ```
 
 同一个项目里的场景会一起换，小家伙到哪里都长一个样。

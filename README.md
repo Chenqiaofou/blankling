@@ -4,7 +4,38 @@
 
 Say one sentence to your coding agent. It finds the empty screens in your React, Vue, Svelte or HTML app, draws a scene for each, and adds a friendly sentence and a button that works.
 
+## Start
+
+**1.** In the folder of your app, run this and pick your agent in the list:
+
+```bash
+npx skills add chen256843-arch/blankling
+```
+
+**2.** Open your agent in the same folder and say:
+
 > Fill my empty screens.
+
+It answers with a list: which screens have a scene now, and which it left alone. If it does not know the skill, close it and open it again.
+
+You need Python 3.9 or newer, and nothing else. With Chrome, Chromium or Edge on the machine, the agent can also look at the result.
+
+<details><summary>Other ways to install</summary>
+
+**Claude Code plugin**
+
+```
+/plugin marketplace add chen256843-arch/blankling
+/plugin install blankling@blankling
+```
+
+**No Node, or an agent without skills?** Say this instead:
+
+> Download https://github.com/chen256843-arch/blankling and copy its folder `skills/blankling` to `.agents/skills/blankling` here. Then follow the `SKILL.md` in it and fill my empty screens.
+
+**For all your projects**: add `-g` to the first line.
+
+</details>
 
 ## The seven screens
 
@@ -58,31 +89,6 @@ blankling does one narrow job from start to end: it reads the whole project, fin
 
 The agent does not draw here. The scenes are finished templates, and a script fills in the colours, the shape and the thing it holds, so they come out the same whichever agent you use. If you want a style of your own, take one of the others.
 
-## Install
-
-```bash
-npx skills add chen256843-arch/blankling
-```
-
-You need Python 3.9 or newer, and nothing else. With Chrome, Chromium or Edge on the machine, the agent can also look at the result.
-
-<details><summary>Other ways to install</summary>
-
-**Claude Code plugin**
-
-```
-/plugin marketplace add chen256843-arch/blankling
-/plugin install blankling@blankling
-```
-
-**No Node, or an agent without skills?** Say this instead:
-
-> Download https://github.com/chen256843-arch/blankling and copy its folder `skills/blankling` to `.agents/skills/blankling` here. Then follow the `SKILL.md` in it and fill my empty screens.
-
-**For all your projects**: add `-g` to the first line.
-
-</details>
-
 ## What ends up in your project
 
 - **One small file per screen**, 3 to 6 KB, written the way your project writes its components: `.tsx`, `.jsx`, `.vue`, `.svelte`, or a plain `.svg`. No package, no library, nothing to load.
@@ -113,9 +119,11 @@ Three open source apps that it had not been made for, each by an agent that had 
 | A habit tracker in Vue | 2 places | code compiled, app not started |
 | A finance page in plain HTML | 5 places | opened in Chrome, every new button pressed |
 
-The React and the Vue app above have still not been started. To see the components run, there are two very small apps of our own, one in React and one in Vue, built with Vite. A script opened both in Chrome and clicked through them: loading, error, empty and search all moved, every button did its job, and with reduced motion switched on nothing moved.
+The React and the Vue app above have still not been started. To see the components run, there are three very small apps of our own, in React, Vue and Svelte 5, built with Vite. A script opened them in Chrome and clicked through them: loading, error, empty and search all moved, every button did its job, and with reduced motion switched on nothing moved.
 
-What the agents got wrong went back into the script. The components also go through the real compilers of React, Vue, Svelte 4 and Svelte 5. **Not tried yet**: a Svelte app from end to end, Next.js, Nuxt, and agents other than Claude.
+For 0.1.1, two more agents that had never seen the project (Claude Haiku) each got the same small dog adoption app of ours, in React. Both filled every screen in one go, 8 places and 9, and a script pressed the buttons in Chrome. The first one left a screen that said "No dogs of this breed" when there were no dogs at all. The scan now points at that, and the second one got it right.
+
+What the agents got wrong went back into the script. The components also go through the real compilers of React, Vue, Svelte 4 and Svelte 5. **Not tried yet**: Svelte 4 and SvelteKit in a browser, Next.js, Nuxt, and agents other than Claude.
 
 ## What it does not do
 
@@ -125,10 +133,12 @@ What the agents got wrong went back into the script. The components also go thro
 
 ## Change it
 
-Say it to your agent, or run it yourself:
+Say it to your agent: "give it a cup instead", or "make it violet". That is all.
+
+Or run it yourself, in the folder of your app. The skill is in `.claude/skills` if you chose Claude Code, and in `.agents/skills` for most others. On Windows, write `python`.
 
 ```bash
-python3 .agents/skills/blankling/scripts/blankling.py draw empty error --prop cup --colour "#8B5CF6"
+python3 .claude/skills/blankling/scripts/blankling.py draw empty error --prop cup --colour "#8B5CF6"
 ```
 
 All scenes in a project follow, so the character stays the same everywhere.
