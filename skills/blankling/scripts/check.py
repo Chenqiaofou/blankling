@@ -230,7 +230,8 @@ def run(a):
     if open_:
         print(f'\nNo scene yet ({len(open_)}): ' + ', '.join(f'{p["file"]}:{p["line"]} ({p["kind"]})' for p in open_[:8]) + (' ...' if len(open_) > 8 else ''))
         print('  Fine, if it is too small for a picture or nobody can ever see it.')
-    if missing: print('Maybe missing, look once: ' + ', '.join(f'{"+".join([m["kind"], *m.get("also", ())])} in {m["file"]}' for m in missing[:6]))
+    for p in [p for p in found if p['note'] == places.UNUSED][:4]: print(f'\nNot used by any other file: {p["file"]}. If that comes from your change, take it out or tell the user')
+    if missing: print('\nMaybe missing, look once:' + ''.join(f'\n  {"+".join([m["kind"], *m.get("also", ())])} in {m["file"]}{":" + str(m["line"]) if m["line"] else ""}: {m["why"]}' for m in missing[:6]))
     print(f'\nNot seen: {unseen}.' if unseen else f'\nPicture: {Path(target).as_posix()}')
     if a.quiet: return 1 if problems else 3 if unseen else 0
     again = hints.command('check', *more)

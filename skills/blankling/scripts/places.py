@@ -1,6 +1,7 @@
 """Where a project has screens with nothing on them. It reads the code line by line and guesses kindly:
 better one place too many, which a reader leaves out in a second, than one that nobody finds."""
 import re
+from collections import Counter
 
 import forms
 from project import MARKUP, NOT_UI, SCRIPT, read
@@ -10,7 +11,7 @@ _THING = r'(?:data|items?|results?|records?|entries|content|tasks?|to-?dos?|note
 WORDS = [(k, re.compile(p, re.I)) for k, p in (
     ('notfound', r'\bpage (?:was |is |could |can)?(?:not|n[o\']t) (?:be )?found|\bpage (?:you|that|does)[^<"\']{0,60}(?:exist|moved|looking for)|^\W*404\b|\b404\b.{0,24}(?:found|page|error)|\b(?!no\b|results?\b|match)[\w-]+ (?:was |is |could )?not (?:be )?found\b(?! (?:in|for|or)\b|:)|\b(?:does ?n[\'’]?t|does not|no longer) exists?\b|页面不存在|找不到(?:该|此|这个)?页面|页面(?:走丢|丢失)|ページが見つかりません|página no encontrada|page introuvable|seite nicht gefunden'),
     ('offline', r'\byou(?:\'re|’re| are| seem to be| appear to be)? (?:currently )?offline|\bno (?:internet|network)\b|\b(?:lost|check your) (?:internet |network )?connection|\bnetwork error|^\W*offline\W*$|断网|离线|没有网络|无网络|网络(?:异常|错误|不可用|已断开|连接失败)|オフライン'),
-    ('done', r'\ball (?:done|caught up|clear|finished|complete[d]?|set)\b|\ball (?:[\w-]+ ){1,3}(?:(?:have been|are|is|were) )(?:settled|paid|done|completed?|read|cleared|finished|sorted)\b|\binbox zero|\bnothing left\b|\bno (?:more|remaining|pending|active) (?:tasks?|to-?dos?|items?)|\beverything(?:\'s| is) done|全部(?:完成|搞定|做完)|都(?:完成|做完|搞定)了|已全部'),
+    ('done', r'\ball (?:done|caught up|clear|finished|complete[d]?|set)\b|\ball (?:[\w-]+ ){1,3}(?:(?:have been|are|is|were) )(?:settled|paid|done|completed?|read|cleared|finished|sorted)\b|\b(?:have|\'ve) (?:read|seen|done|finished) (?:all|every)|\binbox zero|\bnothing left\b|\bno (?:more|remaining|pending|active) (?:tasks?|to-?dos?|items?)|\beverything(?:\'s| is) done|全部(?:完成|搞定|做完)|都(?:完成|做完|搞定)了|已全部'),
     ('search', r'\bno (?:\w+ )?(?:results?|match(?:es|ing)?)\b|\bnothing (?:found|match)|\bno [\w ]{2,24} (?:match(?:es|ing|ed)?|found)\b|\b(?:could ?n[\'’]?t|did ?n[\'’]?t|cannot|can[\'’]?t|could not|did not) find (?:any|what|that)|(?:没有?|未)(?:能)?(?:找到|搜到|搜索到|匹配)|无(?:搜索|匹配)?结果|没有(?:相关|匹配|符合)|見つかりません|sin resultados|aucun résultat|keine (?:ergebnisse|treffer)'),
     ('error', r'\b(?:something|things?) (?:went|has gone|is) wrong|\ban? (?:unexpected |unknown )?error (?:has )?(?:occurred|happened)|\b(?:failed|unable|could ?n[\'’]?t|could not|can ?not|can[\'’]t) (?:to )?(?:load|fetch|get|retrieve|connect|reach|display|show)\b|\b(?:did not|didn[\'’]t) (?:load|come through|arrive|go through)\b|\berror (?:loading|fetching|getting|while)|\bunexpected error|\boops\b|^\W*error\W*$|^\W*error: |出错|出了点问题|加载失败|获取失败|请求失败|载入失败|エラー|error al cargar|une erreur|fehler (?:beim|ist)'),
     ('loading', r'\bloading\b(?! (?:state|spinner|indicator))|\bplease wait\b|\bjust a (?:moment|second)|\bfetching\b|加载中|載入中|正在(?:加载|获取|载入)|请稍[候等]|読み込み中|cargando|chargement|wird geladen|lädt'),
@@ -33,7 +34,9 @@ FILES = [(k, re.compile(p, re.I)) for k, p in FILES]
 SCENE = re.compile(r'<(?:' + '|'.join(forms.TITLES.values()) + r')Scene\b|blankling/\w+\.svg|(?:Empty|Search|Loading|Error|Offline|NotFound|Done)Scene\(')
 NOT_SHOWN = re.compile(r'\b(?:console\.\w+|throw\s+new\s+\w+|throw|new\s+\w*Error|logger\.\w+|log\.\w+|reject|describe|it|test|expect|\w*(?:[tT]oast|[aA]lert|[nN]otif|[sS]nack[bB]ar|(?:show|flash|temporary|status)\w*[mM]essage|setStatus)\w*(?:\.\w+)?|message\.(?:error|success|warning|info)|invariant|assert)\s*\(.*')
 ATTRS = re.compile(r'(?<![\w-])(?:class|className|:class|placeholder|alt|id|key|href|src|to|type|name|htmlFor|for|role|rel|content|data-[\w-]+|aria-[\w-]+|xmlns\w*|d|viewBox|on[A-Z]\w+)\s*=\s*(?:"[^"]*"|\'[^\']*\'|{`[^`]*`}|{"[^"]*"})')
+kind_of = lambda scene: next((k for k, title in forms.TITLES.items() if re.search(rf'{title}Scene|blankling/{k}\.svg', scene)), '')
 SKELETON = 'a skeleton is there already: usually better, keep it'
+UNUSED = 'no other file uses it: leave it alone'
 BUSY = re.compile(r'\b(?:sav|send|submitt|delet|upload|sign|logg|creat|updat|process|post|publish|connect|add|search)ing\b[^<"\']*(?:\.\.\.|…)', re.I)
 
 
@@ -92,13 +95,47 @@ def script_lines(rows):
     return out
 
 
+# Between two texts on one line: with one of these they are two screens, without it they are a title and the line under it.
+FIELD = re.compile(r'(?:password|email|name|value|text|query|input|str|title|term|username|description|code|key|trim\(\))\w*$', re.I)
+BRANCH = re.compile(r'\?\s*(?:[(\'"`]|<(?!/))|&&|\|\||:\s*[(<\'"`]|\bv-(?:if|else|show)|{[#:@]|\b(?:return|if|else|case)\b')
+NONE_LEFT = re.compile(r'(!\s*)?([\w$][\w$.?]*?)(?:\.value)?\??\.(?:length|size)\b(\s*(?:===?\s*0|<\s*1)(?!\d))?(?=\s*(?:\?(?!\.)|&&|["}]|\)))')
+NARROWED = re.compile(r'filter|search|result|match|found|hits|visible', re.I)
+
+
+def others_here(row, first, code):
+    """[(kind, words or None)]: the other screens on this line, for `a ? <p>No data</p> : b ? <p>No results</p> : ...`. One of each kind."""
+    first_kind, first_words = first
+    texts, start = [], {}
+    for words in said(row, not code):
+        kind = next((kd for kd, rule in WORDS if rule.search(words)), None)
+        if not kind or len(words) > 160: continue
+        at = row.find(words[:12], start.get(words, 0))
+        if at >= 0: texts.append((at, at + len(words), kind, words)); start[words] = at + 1
+    texts.sort()
+    mine = next((x for x in texts if x[3] == first_words), None)
+    out, taken = [], [mine] if mine else []
+    for x in texts:
+        if x[2] == first_kind or any(x[2] == k for k, _ in out) or in_button([row], 0, x[0]): continue
+        if all(BRANCH.search(row[min(x[1], y[1]):max(x[0], y[0])]) for y in taken): out.append((x[2], x[3])); taken.append(x)
+    tests = [m for m in NONE_LEFT.finditer(row) if (m[1] or m[3]) and not FIELD.search(m[2])]
+    if len(tests) > 1:
+        for kind in dict.fromkeys('search' if NARROWED.search(m[2]) else 'empty' for m in tests):
+            if kind != first_kind and len(tests) > 1 + sum(k in ('empty', 'search', 'done') for k, _ in out) and all(kind != k for k, _ in out): out.append((kind, None))
+    return out
+
+
 def hits(text, name, vanilla):
-    """[(line, kind, words or None)], in order."""
+    """[(line, kind, words or None)], in order. A fourth value: this one shares its line with another screen, and is a place of its own."""
     rows, out = bare(text).split('\n'), []
     gone = []
     script, parts = script_lines(rows), name.endswith(('.vue', '.svelte', '.astro'))
     for kind, rule in FILES:
         if rule.fullmatch(name): out.append((1, kind, None))
+    def add_others(k, row, code):
+        here = [h for h in out if h[0] == k + 1]
+        if first := next((h for h in here if h[2]), None) or next((h for h in here if h[1] in ('empty', 'search')), None):
+            out.extend((k + 1, kind, words, True) for kind, words in others_here(row, first[1:3], code) if all(kind != h[1] for h in here))
+
     for k, row in enumerate(rows):
         if len(row) > 2000 or not row.strip(): continue
         near = '\n'.join(rows[k:k + 5])
@@ -116,6 +153,7 @@ def hits(text, name, vanilla):
             kinds = {h[1] for h in out if h[0] == k + 1}
             more = [kd for kd, rule in CODE if (m := rule.search(row)) and kd not in kinds and kd in ('loading', 'error') and not in_button(rows, k, m.start())]
             out += [(k + 1, kd, None) for kd in more]
+            add_others(k, row, code)
             continue
         for kind, rule in CODE:
             m = rule.search(row)
@@ -132,22 +170,31 @@ def hits(text, name, vanilla):
                 if not there: gone.append((k + 1, kind)); continue
             out.append((line + 1, kind, None))
             if kind in ('done', 'notfound', 'offline'): break
+        add_others(k, row, code)
     return sorted(out, key=lambda h: h[0]), rows, gone
 
 
 def together(found):
     """Hits that are about the same spot become one place: a condition, and the words under it."""
     places, family = [], {'empty', 'search', 'done'}
-    for line, kind, words in found:
-        for p in reversed(places[-4:]):
+    for line, kind, words, *own in found:
+        for p in reversed([] if own else places[-4:]):
             close = line - p['end'] <= (7 if not p['words'] else 6 if kind == p['kind'] else 3)
             same = kind == p['kind'] or (kind in family and p['kind'] in family and not (p['words'] and words)) or (p['kind'] == 'error' and kind in ('offline', 'notfound') and words and not p['words'])
+            if close and p['kind'] == 'error' and kind == 'offline' and re.search(r'\bcheck (?:your|the) .{0,20}connection|检查.{0,4}网络', words or '', re.I): break       # the second line of an error, not a screen of its own
             if close and same:
                 p['end'] = line
                 if words and not p['words']: p.update(words=words, kind=kind)
                 break
         else: places.append(dict(line=line, end=line, kind=kind, words=words))
     return places
+
+
+def has_scene(h, here, raw):
+    """Is there a scene at this place? One that stands next to it and belongs to another kind of screen does not count."""
+    around = lambda q: Counter(kind_of(m[0]) for m in SCENE.finditer('\n'.join(raw[max(0, q['line'] - 7):q['end'] + 14])))
+    near = around(h)
+    return any(k == h['kind'] or n > sum(q['kind'] == k and k in around(q) for q in here if q is not h) for k, n in near.items())
 
 
 def scan(facts):
@@ -171,14 +218,71 @@ def scan(facts):
         found, rows, gone = hits(text, p.name, vanilla)
         raw = text.split('\n')
         form = bool(re.search(r'<form\b|type="password"', text, re.I))
-        for h in together(found):
+        here = together(found)
+        for h in here:
             around = '\n'.join(raw[max(0, h['line'] - 7):h['end'] + 14])
             tight = '\n'.join(raw[max(0, h['line'] - 2):h['end'] + 10])
             note = 'maybe only a message in a form' if h['kind'] == 'error' and form else SKELETON if h['kind'] == 'loading' and re.search(r'skeleton|animate-pulse|shimmer|placeholder-glow', tight, re.I) else 'the screen itself may be in the HTML' if vanilla and not h['words'] else ''
-            places.append(dict(file=at, line=h['line'], end=h['end'], kind=h['kind'], words=h['words'], note=note, done=bool(SCENE.search(around) or (use and use.search(tight)))))
+            if not note and h['kind'] in ('loading', 'error') and nobody_uses(p, at, ui): note = UNUSED
+            places.append(dict(file=at, line=h['line'], end=h['end'], kind=h['kind'], words=h['words'], note=note, done=has_scene(h, here, raw) or bool(use and use.search(tight)) or note == SKELETON and bool(SCENE.search(around))))      # a skeleton next to a scene has been looked at
         if not vanilla: missing += lists(at, text, rows) + [dict(file=at, line=k, kind=kind, why='nothing is shown when this is empty') for k, kind in gone if not SCENE.search(text)][:3]
-    missing += no_404(facts, ui, places) + told_wrong(ui, places) + no_fetch_states(ui, places)
+    missing += no_404(facts, ui, places) + told_wrong(ui, places) + no_fetch_states(ui, places) + never_had_any(ui, places) + gone_from_here(ui, places) + not_listened(facts, ui, places)
     return places, missing
+
+
+def uses(facts):
+    """How often a scene is really put on a screen."""
+    return sum(len(SCENE.findall(text)) for p in facts['files'] if p.suffix.lower() in MARKUP | SCRIPT and not NOT_UI.search(p.relative_to(facts['root']).as_posix()) and forms.MARK not in (text := read(p))[:700])
+
+
+def nobody_uses(p, at, ui):
+    """An old spinner that no screen shows any more."""
+    if '/components/' not in '/' + at or p.stem in ('index', 'loading', 'error'): return False
+    kebab = re.sub(r'(?<=[a-z0-9])(?=[A-Z])', '-', p.stem).lower()
+    use = re.compile(rf'[/"\']{re.escape(p.stem)}(?:\.\w+)?["\']|<(?:{re.escape(p.stem)}|{re.escape(kebab)})\b|\b{re.escape(p.stem)}\b(?=[^\n]*\bfrom\b)')
+    return not any(use.search(text) for other, _, text, _ in ui if other != p)
+
+
+def never_had_any(ui, places):
+    """The list goes through a filter, and only the filtered one is looked at. With nothing in the app at all, the screen says "no match"."""
+    out = []
+    for p, at, text, vanilla in ui:
+        text = bare(text)
+        if vanilla or not any(q['file'] == at and q['kind'] == 'search' for q in places): continue
+        for m in re.finditer(r'\b(\w+)\s*=\s*(?:(?:React\.)?useMemo\(|computed(?:<[^=]*?>)?\(|\$derived(?:\.by)?\()?\s*(?:\(\)\s*=>\s*)?(?:{\s*return\s+)?\(*\s*(\w+)(?:\.value)?(?:\s*(?:\|\||\?\?)\s*\[\s*\]\s*\))?\s*\??\.filter\(', text):
+            shown, all_ = m[1], re.escape(m[2])
+            if not re.search(rf'\b{re.escape(shown)}(?:\.value)?\??\.length\b', text) or not re.search(r'search|query|filter|includes\(|match', text[m.end():m.end() + 220], re.I): continue
+            if re.search(rf'\b{all_}(?:\.value)?\??\.length\b|!\s*{all_}\b', text): continue
+            if re.search(rf'function\s+\w+\s*\(\s*{{[^}}]*\b{all_}\b|=\s*\(\s*{{[^}}]*\b{all_}\b[^}}]*}}[^)]*\)\s*=>|\bprops\b|defineProps|\$props\(|export let {all_}\b', text): continue      # the screen around it knows
+            out.append(dict(file=at, line=text[:m.start()].count('\n') + 1, kind='empty', why=f'"{m[2]}" is filtered here, and only the result is looked at. When there are none at all, this screen talks about a search or a filter that nobody used'))
+            break
+    return out[:3]
+
+
+def not_listened(facts, ui, places):
+    """useDogs() gives back { dogs, loading, error }, and this screen takes only the first two."""
+    tells = set()
+    for p in facts['files']:
+        if p.suffix.lower() in SCRIPT and 'error' in (text := bare(read(p))) and re.search(r'\breturn\s*\(?\s*{[^{}]*\berror\b', text): tells |= set(re.findall(r'\b(?:function|const)\s+(use[A-Z]\w*)', text))
+    out = []
+    for p, at, text, _ in ui:
+        if any(q['file'] == at and q['kind'] in ('error', 'offline') for q in places): continue
+        for m in re.finditer(r'\b(?:const|let)\s*{([^{}]*)}\s*=\s*(use[A-Z]\w*)\(', bare(text)):
+            if m[2] not in tells or not re.search(r'loading|pending|fetching', m[1], re.I) or re.search(r'err|fail|\.\.\.', m[1], re.I): continue
+            out.append(dict(file=at, line=bare(text)[:m.start()].count('\n') + 1, kind='error', why=f'"{m[2]}" also gives back "error", and it is not used here. When the request fails, this screen says something that is not true, or nothing'))
+            break
+    return out[:3]
+
+
+def gone_from_here(ui, places):
+    """/dogs/99, and there is no dog 99: a white page."""
+    out = []
+    for p, at, text, _ in ui:
+        text = bare(text)
+        if not re.search(r'\buseParams\b|\bparams\b', text) or any(q['file'] == at and q['kind'] == 'notfound' for q in places): continue
+        if m := re.search(r'\bif\s*\(\s*!\s*(\w+)\s*\)\s*(?:{\s*)?return\s+(?:null|undefined|<>\s*</>)', text):
+            out.append(dict(file=at, line=text[:m.start()].count('\n') + 1, kind='notfound', why=f'when "{m[1]}" does not exist, the page stays white'))
+    return out[:3]
 
 
 def lists(at, text, rows):

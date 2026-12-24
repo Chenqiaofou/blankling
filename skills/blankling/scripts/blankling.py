@@ -47,9 +47,13 @@ def scan(a):
     root = folder(a.project)
     if not root: return stop(f'There is no folder at {a.project} (looked from {Path.cwd().as_posix()}).')
     f = project.facts(root)
+    if not f['data'] and not f['before'] and not any(p.suffix.lower() in project.MARKUP for p in f['files']):
+        print(f'There is no app in {root.resolve().as_posix()}: no package.json, and no page.')
+        hints.next_step('go to the folder of the app, the one with its package.json or its HTML, and run this again. Or name it', hints.command('scan', '--project', 'path/to/the/app'))
+        return 2
     found, missing = places.scan(f)
     open_ = [p for p in found if not p['done']]
-    want = [k for k in places.KINDS if any(p['kind'] == k and p['note'] != places.SKELETON for p in open_) or any(k == m['kind'] or k in m.get('also', ()) for m in missing)]
+    want = [k for k in places.KINDS if any(p['kind'] == k and p['note'] not in (places.SKELETON, places.UNUSED) for p in open_) or any(k == m['kind'] or k in m.get('also', ()) for m in missing)]
     have = {m[1] for _, m in f['before']}
     if not want and not have: want = [k for k in places.KINDS if any(p['kind'] == k for p in found)]  # used, but the files are gone
     draw = hints.command('draw', *([k for k in want if k not in have] or ['empty']), *([] if f['before'] else ['--prop', f['look']['prop']]), *hints.at(f['root']))
@@ -60,18 +64,19 @@ def scan(a):
     how = NATURAL.get(f['kind']) or {None: 'no framework', 'react-native': 'React Native'}.get(f['known'], f['known'])
     print(f'{hints.shown(f["root"])}: {how}{" (TypeScript)" if f["style"]["ts"] else ""}. Scenes will be {"components" if f["kind"] != "svg" else ".svg files"} in {f["home"]}')
     print(look_line(f))
-    if not f['before']: print(f'prop     {", ".join(f["props"]) or "no hint found, so box"}   (all: {" ".join(scene.PROPS)})')
+    if not f['before']: print(f'prop     {", ".join(f["props"]) or "not sure, so box. Better: --prop with what this app is about"}   (all: {" ".join(scene.PROPS)})')
     if f['known'] == 'react-native': print('! React Native cannot play these pictures: it has no CSS. Tell the user, and stop here.')
     if f['others']: print('other apps in here: ' + ', '.join(hints.shown(o) for o in f['others'][:6]) + '   (scan them one by one with --project)')
+    uses = places.uses(f)
     if open_:
-        print(f'\n{len(open_)} empty {"screen" if len(open_) == 1 else "screens"}' + (f', {len(found) - len(open_)} more already have a scene' if len(found) > len(open_) else '') + ':')
+        print(f'\n{len(open_)} empty {"screen" if len(open_) == 1 else "screens"}' + (f'. A scene is in {uses} {"place" if uses == 1 else "places"} already' if uses else '') + ':')
         wide = min(56, max(len(f'{p["file"]}:{p["line"]}') for p in open_))
         for kind in places.KINDS:
             for p in [p for p in open_ if p['kind'] == kind][:14]:
                 note = f'   ({p["note"]})' if p['note'] else ''
-                print(f'  {kind:<9} {p["file"]}:{p["line"]}'.ljust(wide + 14) + (hints.quote(p['words']) if p['words'] else 'no words on it') + note)
+                print(f'  {kind:<9} {p["file"]}:{p["line"]}'.ljust(wide + 14) + (hints.quote(p['words']) if p['words'] else 'open it to see the words') + note)
             if (more := sum(p['kind'] == kind for p in open_) - 14) > 0: print(f'  {kind:<9} and {more} more (--json lists them all)')
-    elif found: print(f'\nAll {len(found)} empty screens have a scene.')
+    elif found: print(f'\nEvery empty screen it found has a scene ({uses} {"place" if uses == 1 else "places"}).')
     else: print('\nNo empty screen found by its words or its conditions.')
     if missing:
         print('\nNot there at all, as far as the code says:')
@@ -123,7 +128,8 @@ def draw(a):
 
 def near(said, names):
     close = difflib.get_close_matches(said, names, 1, .5)
-    return f' Did you mean {close[0]}?' if close else ''
+    fits = project.ENGLISH.get(said.lower()) if 'box' in names else None
+    return f' For "{said.lower()}" there is {fits}.' if fits else f' Did you mean {close[0]}?' if close else ''
 
 
 def main(argv=None):

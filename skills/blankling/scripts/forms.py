@@ -5,7 +5,7 @@ import xml.etree.ElementTree as ET
 import colour
 import scene
 
-VERSION = '0.1.0'
+VERSION = '0.1.1'
 HOME = 'https://github.com/chen256843-arch/blankling'
 MARK = 'Drawn by blankling'
 TITLES = dict(empty='Empty', search='Search', loading='Loading', error='Error', offline='Offline', notfound='NotFound', done='Done')

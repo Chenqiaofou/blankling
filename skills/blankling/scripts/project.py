@@ -21,17 +21,43 @@ DARKER = dict(red='#DC2626', orange='#EA580C', amber='#D97706', yellow='#CA8A04'
 ROUNDED = {'-sm': 2, '': 4, '-md': 6, '-lg': 8, '-xl': 12, '-2xl': 16, '-3xl': 24}
 FALLBACK = '#5B8DEF'
 # what an app is about, and what the little one holds then
+# What an app says about itself, and the thing that fits. If two fit equally well, the one that stands first here wins.
 THEMES = dict(
-    pan='recipe|recipes|cook|cooking|kitchen|meal|food|dish|restaurant|ingredient', cup='coffee|tea|cafe|drink|brew', plant='plant|plants|garden|habit|habits|grow',
-    book='book|books|read|reading|library|course|courses|study|learn|docs|documentation|dictionary|flashcard|flashcards', pencil='note|notes|write|writing|blog|blogs|article|articles|post|posts|draft|editor|journal|diary',
-    camera='photo|photos|image|images|gallery|picture|pictures|camera', headphones='music|song|songs|playlist|podcast|podcasts|audio|album|albums|radio',
-    bag='shop|shopping|store|cart|product|products|checkout|ecommerce|order|orders|marketplace', envelope='mail|email|emails|inbox|newsletter|letter', suitcase='travel|trip|trips|flight|flights|hotel|vacation|booking',
-    bubble='chat|message|messages|messenger|comment|comments|forum|conversation|conversations|reddit|discussion', folder='folder|folders|drive|documents|upload|uploads|bookmark|bookmarks',
-    coin='money|budget|expense|expenses|finance|bank|wallet|invoice|invoices|payment|payments|crypto|price', dumbbell='fitness|workout|workouts|gym|exercise|exercises|training', calendar='calendar|event|events|schedule|appointment|appointments|meeting|meetings',
-    terminal='developer|terminal|repository|repositories|repos|deploy|deployment|deployments|logs|server|servers|snippet|snippets', heart='health|medical|doctor|patient|patients|mood|favorite|favorites|dating',
-    gamepad='game|games|gaming|player|players|puzzle', cloud='weather|forecast|climate', pin='map|maps|place|places|location|locations|address|city|cities|country|countries', bowl='pet|pets|dog|dogs|cat|cats|animal|animals|pokemon|pokedex',
-    film='movie|movies|film|films|video|videos|tv|series|cinema|anime', chart='dashboard|analytics|report|reports|chart|charts|statistics|metrics|crm', badge='team|people|employee|employees|contact|contacts|member|members|directory|student|students',
-    bell='notification|notifications|reminder|reminders|alert|alerts', checklist='todo|todos|task|tasks|checklist|kanban|project|projects|issue|issues')
+    pan='recipe recipes cookbook cookbooks cook cooking baking kitchen meal meals food foods dinner lunch dish dishes restaurant restaurants ingredient ingredients cuisine 菜谱 食谱 做饭 美食 点餐 外卖 餐厅',
+    cup='coffee coffees espresso tea teas cafe cafes drink drinks beverage beverages brew 咖啡 奶茶 茶叶 饮品',
+    plant='plant plants houseplant houseplants garden gardens gardening flower flowers habit habits routine routines streak streaks grow 植物 花园 种花 习惯 打卡',
+    dumbbell='fitness workout workouts gym exercise exercises training yoga running marathon sport sports athlete athletes cycling swimming 健身 运动 锻炼 跑步 瑜伽',
+    suitcase='travel travels traveler traveller traveling travelling trip trips flight flights hotel hotels hostel vacation vacations holiday holidays itinerary itineraries hike hikes hiker hikers hiking trail trails trek treks trekking backpacking camping campsite campsites outdoor outdoors mountain mountains tour tours tourism tourist packing passport 旅行 旅游 徒步 登山 露营 酒店 机票 出行 行程',
+    bowl='pet pets dog dogs puppy puppies cat cats kitten kittens animal animals veterinary bird birds aquarium wildlife pokemon pokedex 宠物 猫咪 狗狗 动物',
+    headphones='music musician musicians song songs lyrics playlist playlists podcast podcasts audio audiobook audiobooks album albums radio 音乐 歌曲 歌单 播客 听歌',
+    film='movie movies film films video videos youtube tv series episode episodes cinema anime watchlist 电影 影视 视频 追剧 动漫',
+    camera='photo photos photography photographer image images gallery picture pictures wallpaper wallpapers camera 照片 相册 图片 摄影 壁纸',
+    gamepad='game games gaming puzzle puzzles chess sudoku trivia arcade esports 游戏 棋牌',
+    book='book books bookshelf ebook ebooks novel novels reading library course courses lesson lessons lecture lectures classroom school education learning homework exam exams quiz quizzes textbook study studying dictionary vocabulary flashcard flashcards docs documentation wiki 图书 读书 书架 小说 课程 课表 学习 单词 作业 考试 题库 教育',
+    pencil='note notes memo memos write writing writer blog blogs article articles essay essays poem poems post posts draft drafts editor journal journals diary diaries sketch 笔记 日记 博客 文章 写作 备忘录',
+    bag='shop shops shopping store stores storefront boutique cart carts checkout ecommerce product products order orders marketplace seller sellers grocery groceries clothes clothing fashion shoes sneakers furniture wishlist 商城 购物 商店 网店 商品 订单 二手',
+    coin='money budget budgets budgeting expense expenses spending finance finances financial savings bank banking wallet invoice invoices bill bills billing payment payments payroll salary tax taxes loan loans debt debts subscription subscriptions stocks trading currency currencies crypto bitcoin donation donations price prices 记账 账本 账单 预算 理财 支出 钱包 发票 工资 股票',
+    heart='health healthcare medical medicine medicines medication medications clinic hospital doctor doctors patient patients symptom symptoms wellness meditation mindfulness therapy mood volunteer volunteers charity dating favorite favorites favourite favourites 健康 医院 医疗 药品 心情 冥想 公益',
+    cloud='weather forecast forecasts climate temperature 天气 气温',
+    pin='map maps place places nearby location locations address addresses city cities country countries parking transit commute apartment apartments rental rentals realtor estate housing 地图 地点 租房 房源 停车',
+    calendar='calendar calendars event events schedule schedules scheduler scheduling booking bookings reservation reservations appointment appointments agenda planner timetable meeting meetings countdown birthday birthdays 日历 日程 预约 会议 排班 活动 倒计时',
+    bubble='chat chats chatbot message messages messenger messaging comment comments forum forums conversation conversations discussion discussions feedback reddit 聊天 消息 论坛 评论 留言 社区',
+    envelope='mail email emails mailbox inbox newsletter newsletters letter letters postcard postcards 邮件 邮箱 信件',
+    folder='folder folders file files document documents drive storage archive archives backup backups upload uploads bookmark bookmarks 文件 网盘 文档 书签 收藏夹',
+    terminal='developer developers terminal coding programming devops docker kubernetes repository repositories repos deploy deployment deployments logs server servers snippet snippets debugger 代码 编程 服务器 部署',
+    bell='notification notifications reminder reminders alert alerts alarm alarms announcement announcements 提醒 通知 闹钟 公告',
+    badge='team teams people employee employees staff recruiting hiring job jobs candidate candidates resume resumes career careers contact contacts member members directory student students attendance 员工 招聘 简历 通讯录 会员 学生 考勤',
+    chart='dashboard analytics report reports chart charts statistics stats metrics survey surveys poll polls sales crm 数据分析 报表 统计 看板 问卷 投票',
+    checklist='todo todos task tasks checklist checklists chores errands goal goals kanban backlog sprint productivity pomodoro issue issues 待办 任务 清单 番茄钟 目标',
+    box='inventory warehouse warehouses parcel parcels shipment shipments delivery deliveries 库存 仓库 快递 包裹 失物')
+THEMES = {thing: listed.split() for thing, listed in THEMES.items()}
+ENGLISH = {w: thing for thing, listed in THEMES.items() for w in listed if w.isascii()}
+# Words in nearly every README. There they say nothing about the app.
+EVERYWHERE = set('address archive article articles backup coding comment comments contact contacts country deploy deployment deployments developer developers directory docker docs documentation document documents editor event events feedback file files folder folders forum game goal goals image images issue issues learning library location logs member members message messages people picture pictures place places post posts productivity programming reading report reports repository running schedule series server servers snippet snippets store stores student students study task tasks team teams terminal tour training upload uploads video write writing'.split())
+# "Flashcards for doctors" is about flashcards.
+FOR_WHOM = re.compile(r'\b(?:for|helps?|lets?|with) (?:\w+ ){0,2}?(?:people|teams?|students?|developers?|doctors?|patients?|employees|members|sellers|writers|musicians|athletes|hikers|travell?ers)\b', re.I)
+# petshop, weatherapp, todolist: the first half is what it is about.
+SECOND = set('app apps area base board book box buddy builder center central client corner db diary finder frontend genius guide home house hub io journal keeper land lib list lists log logs ly manager map maps mate me page pal place planner player portal shelf shop site space spot store system time tool tools tracker ui viewer watch web website wise world zone'.split())
 
 
 def files(root, most=6000):
@@ -181,16 +207,35 @@ def corners(root, all_files):
     return None, ''
 
 
+def in_words(text):
+    """English words, small. "MovieList" is two words, "to-do" is one."""
+    text = re.sub(r'\b[Tt]o[- ][Dd]o\b(?=[- ]?(?:s\b|[Ll]ist|[Aa]pp)|\W*$)', 'todo', re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', text))
+    text = re.sub(r'\bprojects? (?:management|manager|tracker|planner)\b', 'kanban', text, flags=re.I)
+    return re.findall(r'[a-z]+', text.lower())
+
+
+def halves(word):
+    """weatherapp -> weather."""
+    if word in ENGLISH or len(word) < 6: return word
+    return next((word[:k] for k in range(len(word) - 2, 2, -1) if word[:k] in ENGLISH and word[k:] in SECOND), word)
+
+
 def themes(root, all_files, data):
-    """Things that fit what the project says about itself, best first."""
-    said = [str((data or {}).get(k) or '') for k in ('name', 'description')] * 3 + [root.name]
+    """Things that fit what the project says about itself, best first. One word in one file name is not enough: then there is none."""
+    names, readme, parts = [str((data or {}).get('name') or ''), str((data or {}).get('description') or '')], '', []
+    names += [] if names[0] else [root.name]
     for p in all_files:
-        if re.match(r'readme(\.[\w-]+)?\.(md|markdown|txt)$', p.name, re.I) and p.parent == root: said += [' '.join(l for l in read(p).splitlines() if len(l) > 30 and l[0] not in '|<![`-*#')[:400]]
-        if p.suffix.lower() == '.html' and (m := re.search(r'<title>([^<]+)', read(p))): said += [m[1]] * 3
-        if p.suffix.lower() in MARKUP: said.append(re.sub(r'(?<!^)([A-Z])', r' \1', p.stem))
-    words = Counter(re.findall(r'[a-z]+', ' '.join(said).lower()))
-    score = {thing: sum(words[w] for w in listed.split('|')) for thing, listed in THEMES.items()}
-    return [t for t in sorted(score, key=score.get, reverse=True) if score[t] > 0][:3]
+        if re.match(r'readme(\.[\w-]+)?\.(md|markdown|txt)$', p.name, re.I) and p.parent == root: readme += ' ' + ' '.join(re.sub(r'\]\([^)]*\)|https?://\S+|`[^`]*`', ' ', l) for l in read(p).splitlines() if len(l) > 30 and l[0] not in '|<![`-*#')[:400]
+        if p.suffix.lower() == '.html' and (m := re.search(r'<title>([^<]+)', read(p))): names.append(m[1])
+        if p.suffix.lower() in MARKUP and not (p.suffix.lower() == '.php' and not p.name.endswith('.blade.php') and (root / 'artisan').exists()): parts.append(p.stem)
+    score = Counter()
+    for source, text in (('name', ' . '.join(names)), ('readme', readme), ('files', ' . '.join(parts))):
+        said = Counter(ENGLISH.get(halves(w) if source == 'name' else w) for w in in_words(FOR_WHOM.sub(' ', text)) if source != 'readme' or w not in EVERYWHERE)
+        for thing, listed in THEMES.items():
+            n = said[thing] + sum(text.count(w) for w in listed if not w.isascii())
+            score[thing] += min(n, 3) * .9 if source == 'files' else n * 3 if source == 'name' else n     # twenty files about e-mail do not make it a mail app: the name wins
+    order = list(THEMES)
+    return [t for t in sorted(score, key=lambda t: (-score[t], order.index(t))) if score[t] > 1][:3]
 
 
 def style(root, all_files, kind, deps):
