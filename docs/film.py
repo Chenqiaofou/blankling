@@ -1,4 +1,4 @@
-"""The film at the top of the README, made with followshot (https://github.com/chen256843-arch/followshot).
+"""The film at the top of the README, made with followshot (https://github.com/Chenqiaofou/followshot).
 
     python3 path/to/followshot/scripts/followshot.py docs/film.py
 """
